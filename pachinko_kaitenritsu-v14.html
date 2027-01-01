@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>パチンコ回転率計算ツール</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+  }
+  html, body {
+    background-color: #F1F5F9;
+    color: #0F172A;
+    padding-bottom: 40px;
+  }
+  .topbar {
+    background-color: #0F172A;
+    color: #FFFFFF;
+    padding: 14px 16px;
+    font-size: 17px;
+    font-weight: bold;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .save-badge {
+    font-size: 11px;
+    font-weight: normal;
+    color: #86EFAC;
+    background-color: rgba(255, 255, 255, 0.12);
+    padding: 3px 8px;
+    border-radius: 12px;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 14px auto 0;
+    padding: 0 12px;
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 820px) {
+    .container {
+      grid-template-columns: 1fr;
+    }
+  }
+  .left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08);
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+  }
+  .card-header {
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #FFFFFF;
+  }
+
+  /* Red: Result Card */
+  .res-header { background-color: #991B1B; }
+  .res-main {
+    background-color: #FEE2E2;
+    border: 2px solid #DC2626;
+    border-top: none;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .res-main-lbl {
+    font-size: 13px;
+    font-weight: bold;
+    color: #7F1D1D;
+    margin-bottom: 4px;
+  }
+  .res-main-val {
+    font-size: 32px;
+    font-weight: 800;
+    color: #B91C1C;
+    line-height: 1.1;
+  }
+  .res-sub-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 14px;
+    background-color: #FEF2F2;
+    border-bottom: 1px solid #FECACA;
+  }
+  .res-sub-row:last-child { border-bottom: none; }
+  .res-sub-lbl {
+    font-size: 12px;
+    font-weight: bold;
+    color: #7F1D1D;
+  }
+  .res-sub-val {
+    font-size: 15px;
+    font-weight: bold;
+    color: #991B1B;
+  }
+  .res-sub-val.small-txt {
+    font-size: 13px;
+  }
+
+  /* Blue: Basic Input Card */
+  .in-header { background-color: #1E40AF; }
+  .in-row {
+    display: grid;
+    grid-template-columns: 1fr 105px 32px;
+    align-items: center;
+    background-color: #EFF6FF;
+    border-bottom: 1px solid #BFDBFE;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .in-row:last-child { border-bottom: none; }
+  .in-lbl {
+    font-size: 13px;
+    font-weight: bold;
+    color: #1E3A8A;
+    line-height: 1.3;
+  }
+  .in-unit {
+    font-size: 12px;
+    font-weight: bold;
+    color: #1D4ED8;
+    text-align: center;
+  }
+  input[type="number"] {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #0F172A;
+    background-color: #FEF08A;
+    border: 1px solid #2563EB;
+    border-radius: 5px;
+    text-align: right;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"]:focus {
+    outline: 2px solid #2563EB;
+    background-color: #FEF9C3;
+  }
+
+  /* Emerald/Green: Hit History Card */
+  .tbl-header { background-color: #065F46; }
+  .tbl-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 540px;
+    zoom: 0.6;
+  }
+  th {
+    background-color: #047857;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 8px 4px;
+    border: 1px solid #A7F3D0;
+    white-space: nowrap;
+  }
+  td {
+    padding: 4px;
+    border: 1px solid #A7F3D0;
+    font-size: 13px;
+    text-align: right;
+  }
+  tr:nth-child(odd) td.auto-cell { background-color: #F0FDF4; }
+  tr:nth-child(even) td.auto-cell { background-color: #FFFFFF; }
+  td.no-cell {
+    background-color: #ECFDF5;
+    color: #065F46;
+    font-weight: bold;
+    text-align: center;
+    width: 42px;
+  }
+  td.auto-cell {
+    color: #064E3B;
+    font-weight: bold;
+    padding-right: 8px;
+  }
+  td.input-cell {
+    background-color: #FEF9C3;
+    padding: 3px;
+    width: 88px;
+  }
+  td.input-cell input {
+    background-color: #FEF9C3;
+    border: 1px solid #CA8A04;
+    padding: 5px 6px;
+    font-size: 16px;
+  }
+
+  /* Bottom Reset Area */
+  .reset-area {
+    max-width: 1120px;
+    margin: 22px auto 0;
+    padding: 0 12px;
+  }
+  .btn-reset-all {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #FFFFFF;
+    background-color: #475569;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.12);
+    transition: background-color 0.15s ease;
+  }
+  .btn-reset-all:active {
+    background-color: #B91C1C;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span>パチンコ回転率計算ツール</span>
+  <span class="save-badge" id="save-status">自動保存ON</span>
+</div>
+
+<div class="container">
+  <div class="left-col">
+    <!-- Red: Result Card -->
+    <div class="card">
+      <div class="card-header res-header">回転率</div>
+      <div class="res-main">
+        <div class="res-main-lbl">1,000円あたり回転数</div>
+        <div class="res-main-val" id="res-rate">0.00 回</div>
+      </div>
+      <div class="res-sub-row">
+        <span class="res-sub-lbl">総通常回転数</span>
+        <span class="res-sub-val" id="res-total-spins">0 回</span>
+      </div>
+      <div class="res-sub-row">
+        <span class="res-sub-lbl">獲得玉数合計</span>
+        <span class="res-sub-val" id="res-total-balls">0 玉</span>
+      </div>
+      <div class="res-sub-row">
+        <span class="res-sub-lbl">実際に使った玉数</span>
+        <span class="res-sub-val small-txt" id="res-used-balls">0玉（0.0本）</span>
+      </div>
+    </div>
+
+    <!-- Blue: Basic Input Card -->
+    <div class="card">
+      <div class="card-header in-header">基本データ入力</div>
+      <div class="in-row">
+        <label class="in-lbl" for="in-init">最初に持っている玉数(貯玉など)</label>
+        <input type="number" id="in-init" inputmode="numeric" placeholder="0">
+        <span class="in-unit">玉</span>
+      </div>
+      <div class="in-row">
+        <label class="in-lbl" for="in-cash">現金投資額</label>
+        <input type="number" id="in-cash" inputmode="numeric" placeholder="0">
+        <span class="in-unit">円</span>
+      </div>
+      <div class="in-row">
+        <label class="in-lbl" for="in-add">追加した玉数</label>
+        <input type="number" id="in-add" inputmode="numeric" placeholder="0">
+        <span class="in-unit">玉</span>
+      </div>
+      <div class="in-row">
+        <label class="in-lbl" for="in-rem">残った玉数</label>
+        <input type="number" id="in-rem" inputmode="numeric" placeholder="0">
+        <span class="in-unit">玉</span>
+      </div>
+      <div class="in-row">
+        <label class="in-lbl" for="in-per1k">1,000円あたりの玉数</label>
+        <input type="number" id="in-per1k" inputmode="numeric" value="250">
+        <span class="in-unit">玉</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Green: Hit History Card -->
+  <div class="card">
+    <div class="card-header tbl-header">当たりごとの履歴</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>回数</th>
+            <th>打ち始めG数</th>
+            <th>当たったG数</th>
+            <th>今回の回転数</th>
+            <th>獲得玉数</th>
+            <th>累計回転数</th>
+            <th>累計獲得玉数</th>
+          </tr>
+        </thead>
+        <tbody id="hit-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Reset Button -->
+<div class="reset-area">
+  <button type="button" class="btn-reset-all" id="btn-reset-all">すべてリセット</button>
+</div>
+
+<script>
+  const STORAGE_KEY = "pachinko_kaitenritsu_data_v1";
+  const MAX_HITS = 30;
+  const tbody = document.getElementById("hit-tbody");
+  for (let i = 1; i <= MAX_HITS; i++) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="no-cell">${i}</td>
+      <td class="input-cell"><input type="number" inputmode="numeric" id="st-${i}"></td>
+      <td class="input-cell"><input type="number" inputmode="numeric" id="hit-${i}"></td>
+      <td class="auto-cell" id="sp-${i}"></td>
+      <td class="input-cell"><input type="number" inputmode="numeric" id="get-${i}"></td>
+      <td class="auto-cell" id="csp-${i}">0</td>
+      <td class="auto-cell" id="cget-${i}">0</td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  function numVal(id) {
+    const v = document.getElementById(id).value;
+    return v === "" ? 0 : Number(v);
+  }
+
+  function fmt(n) {
+    return Math.round(n).toLocaleString("ja-JP");
+  }
+
+  let saveTimer = null;
+  function saveData() {
+    const data = {};
+    document.querySelectorAll("input").forEach(inp => {
+      if (inp.id) {
+        data[inp.id] = inp.value;
+      }
+    });
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      const badge = document.getElementById("save-status");
+      if (badge) {
+        badge.textContent = "保存済み";
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          badge.textContent = "自動保存ON";
+        }, 1200);
+      }
+    } catch (e) {}
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      Object.keys(data).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.value = data[id];
+        }
+      });
+    } catch (e) {}
+  }
+
+  function calculate() {
+    let cumSpins = 0;
+    let cumBalls = 0;
+
+    for (let i = 1; i <= MAX_HITS; i++) {
+      const stRaw = document.getElementById(`st-${i}`).value;
+      const hitRaw = document.getElementById(`hit-${i}`).value;
+      const getVal = numVal(`get-${i}`);
+
+      let curSpin = 0;
+      if (hitRaw !== "") {
+        const stVal = stRaw === "" ? 0 : Number(stRaw);
+        const hitVal = Number(hitRaw);
+        curSpin = hitVal - stVal;
+        document.getElementById(`sp-${i}`).textContent = fmt(curSpin);
+      } else {
+        document.getElementById(`sp-${i}`).textContent = "";
+      }
+
+      cumSpins += curSpin;
+      cumBalls += getVal;
+
+      document.getElementById(`csp-${i}`).textContent = fmt(cumSpins);
+      document.getElementById(`cget-${i}`).textContent = fmt(cumBalls);
+    }
+
+    const initBalls = numVal("in-init");
+    const cash = numVal("in-cash");
+    const addBalls = numVal("in-add");
+    const remBalls = numVal("in-rem");
+    const per1k = numVal("in-per1k");
+
+    const totalSpins = cumSpins;
+    const totalWonBalls = cumBalls;
+
+    const cashBalls = per1k > 0 ? (cash / 1000) * per1k : 0;
+    const usedBalls = (initBalls + cashBalls + addBalls + totalWonBalls) - remBalls;
+    const usedUnits = per1k > 0 ? usedBalls / per1k : 0;
+    const rate = usedUnits > 0 ? totalSpins / usedUnits : 0;
+
+    document.getElementById("res-total-spins").textContent = `${fmt(totalSpins)} 回`;
+    document.getElementById("res-total-balls").textContent = `${fmt(totalWonBalls)} 玉`;
+    document.getElementById("res-used-balls").textContent = `${fmt(usedBalls)}玉（${usedUnits.toFixed(1)}本）`;
+    document.getElementById("res-rate").textContent = `${rate.toFixed(2)} 回`;
+  }
+
+  document.querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("input", () => {
+      calculate();
+      saveData();
+    });
+  });
+
+  document.getElementById("btn-reset-all").addEventListener("click", () => {
+    if (!confirm("入力したデータをすべてリセットしますか？")) return;
+    document.getElementById("in-init").value = "";
+    document.getElementById("in-cash").value = "";
+    document.getElementById("in-add").value = "";
+    document.getElementById("in-rem").value = "";
+    document.getElementById("in-per1k").value = "250";
+
+    for (let i = 1; i <= MAX_HITS; i++) {
+      document.getElementById(`st-${i}`).value = "";
+      document.getElementById(`hit-${i}`).value = "";
+      document.getElementById(`get-${i}`).value = "";
+    }
+
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {}
+
+    calculate();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  loadData();
+  calculate();
+</script>
+</body>
+</html>
